@@ -5,24 +5,27 @@ Compal Electronics · M.S. Electrical and Computer Engineering, NYCU
 
 I build vision models small enough and fast enough to run on embedded hardware, and I
 measure every step of the way: structured pruning → knowledge distillation → post-training
-quantization with block-wise reconstruction → ONNX Explicit QDQ → TensorRT INT8 on
-NVIDIA Jetson AGX Orin, and QNN on a Snapdragon NPU through Qualcomm AI Hub. Earlier I worked
-the other end of the same problem — recovering
-metric scale for monocular depth on embedded hardware.
+quantization with block-wise reconstruction → on-device deployment, on two platforms:
+
+- **NVIDIA** — TensorRT INT8 on Jetson AGX Orin, with Python and C++ inference
+- **Qualcomm** — QNN on the Snapdragon Hexagon NPU, through Qualcomm AI Hub
+
+Earlier I worked the other end of the same problem — recovering metric scale for monocular
+depth on embedded hardware.
 
 ---
 
 ### 📊 [MobileViTv3 — Vision Transformer Compression Study](https://github.com/tommy0812/model-compression/blob/main/MobileViTv3_Compression.md)
 
-A measured compression pipeline on ImageNet-100, from pruning through to INT8 TensorRT engines and a
+A measured compression pipeline on ImageNet-100, from pruning to INT8 TensorRT engines and a
 Snapdragon NPU — every number from a `trtexec` log, an AI Hub profile, or a full validation run:
 
 | | |
 |---|---|
 | **Pruning** | MobileViTv3-XS down to the XXS MAC budget: **−54% parameters**, **+1.22 pp Top-1** over the XXS-KD baseline |
-| **PTQ reconstruction** | **+4.5–4.8 pp Top-1 over NVIDIA ModelOpt** on RTX 4090 and Jetson AGX Orin · **+1.4–1.5 pp over Qualcomm AI Hub's own w8a8 quantizer** on a Snapdragon NPU |
-| **Deployment** | INT8 TensorRT on RTX 4090 and Jetson AGX Orin: **1.7–2.3× FP32 speed**, 4–11% lower latency than FP16, within 0.42 pp of FP32 Top-1 · Snapdragon NPU (Galaxy S25 Ultra): **38% lower latency than FP16** at w8a8, FP16 accuracy at w8a16 |
-| **INT8 coverage** | **95% of layers (77/81)** with residual-add quantization, against 53% for TensorRT's implicit PTQ |
+| **NVIDIA TensorRT**<br>RTX 4090, Jetson AGX Orin | INT8 with PTQ reconstruction: **+4.5–4.8 pp Top-1 over NVIDIA ModelOpt** · **4–11% lower latency than FP16**, within 0.42 pp of FP32 Top-1 · **95% of layers in INT8 (77/81)**, against 53% for TensorRT's implicit PTQ |
+| **Qualcomm Snapdragon NPU**<br>Galaxy S25 Ultra, AI Hub | w8a8: **+1.4–1.5 pp Top-1 over AI Hub's own quantizer** at near-equal latency · **38% lower latency than FP16** for a 0.6–0.7 pp drop<br>w8a16: **FP16 accuracy** (within 0.04 pp) at **29% lower latency**<br>Every layer runs on the Hexagon NPU |
+| **C++ inference**<br>Jetson AGX Orin | TensorRT C++ API: same Top-1 / Top-5 as Python, **5.5% lower end-to-end latency** |
 
 ---
 
@@ -46,8 +49,10 @@ objects as a stereo texture prior, evaluated against LiDAR ground truth and in R
   Transformers (P3B block pruning), knowledge distillation, PTQ/QAT
 - **Quantization** — block-wise PTQ reconstruction (QDrop, APHQ-ViT, LS-ViT), in-house INT8
   fake-quantization framework with per-channel weights, BN folding, and automated calibration
-- **Edge deployment** — PyTorch → ONNX Explicit QDQ → TensorRT 10.x, benchmarked on
-  Jetson AGX Orin / AGX Xavier
+- **NVIDIA deployment** — PyTorch → ONNX Explicit QDQ → TensorRT 10.x on Jetson AGX Orin,
+  with Python and C++ inference
+- **Qualcomm deployment** — fully fixed-point QDQ ONNX (w8a8 / w8a16) → Qualcomm AI Hub → QNN,
+  with accuracy and latency measured on a Snapdragon 8 Elite phone
 - **Perception** — object detection, super-resolution-assisted small-object detection,
   monocular depth estimation, LiDAR / Radar / Camera sensor fusion on ROS
 
